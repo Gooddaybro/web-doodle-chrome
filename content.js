@@ -1933,7 +1933,7 @@
       inp.addEventListener('change', () => {
         const nextColors = settings.colors.slice();
         nextColors[idx] = inp.value;
-        saveSettings(Object.assign({}, settings, { colors: nextColors }));
+        saveSettings(Object.assign({}, settings, { colors: nextColors, colorsExplicit: true }));
       });
       palEdit.appendChild(inp);
     });

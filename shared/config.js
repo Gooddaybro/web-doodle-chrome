@@ -5,9 +5,9 @@
   const PAGE_STORAGE_PREFIX = 'webDoodlePageV1:';
 
   const DEFAULT_COLORS = [
+    '#38d975', // 绿色（默认）
+    '#ff4d6d', // 红色
     '#ffe636', // 荧光黄
-    '#ff4d6d', // 珊瑚红
-    '#38d975', // 荧光绿
     '#38bdf8', // 天空蓝
     '#ff922b', // 活力橙
     '#b197fc'  // 薰衣草紫
@@ -63,6 +63,7 @@
   const DEFAULT_SETTINGS = {
     shortcuts: Object.assign({}, DEFAULT_SHORTCUTS),
     colors: DEFAULT_COLORS.slice(),
+    colorsExplicit: false,
     defaultTool: 'pen',
     defaultToolExplicit: false,
     highlighterSize: 22,
@@ -234,7 +235,8 @@
       }
     }
 
-    const colors = Array.isArray(src.colors) && src.colors.length === 6
+    const explicitColors = src.colorsExplicit === true;
+    const colors = explicitColors && Array.isArray(src.colors) && src.colors.length === 6
       ? src.colors.map((c, idx) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : DEFAULT_COLORS[idx]))
       : DEFAULT_COLORS.slice();
 
@@ -246,6 +248,7 @@
     return {
       shortcuts: mergedShortcuts,
       colors,
+      colorsExplicit: explicitColors,
       defaultTool: resolvedDefaultTool,
       defaultToolExplicit: explicitTool,
       highlighterSize: clampNumber(src.highlighterSize, 6, 64, DEFAULT_SETTINGS.highlighterSize),

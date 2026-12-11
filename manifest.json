@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "网页荧光笔涂鸦",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在任意网页上自由涂鸦、荧光笔划线与批注，笔迹随页面滚动、退出不挡点击，所有快捷键均可自由自定义。无广告、无联网。",
   "icons": {
     "16": "icons/icon16.png",

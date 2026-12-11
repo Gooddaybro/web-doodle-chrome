@@ -122,7 +122,7 @@
       inp.addEventListener('change', () => {
         const nextColors = settings.colors.slice();
         nextColors[idx] = inp.value;
-        persist(Object.assign({}, settings, { colors: nextColors }), `已更新预设颜色 ${idx + 1}`);
+        persist(Object.assign({}, settings, { colors: nextColors, colorsExplicit: true }), `已更新预设颜色 ${idx + 1}`);
       });
       pal.appendChild(inp);
     });
