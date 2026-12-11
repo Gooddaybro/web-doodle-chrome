@@ -507,7 +507,7 @@
   // 绘制模式下滚轮照常滚动网页（支持主文档与 ChatGPT/Notion 等内部滚动容器）
   function onCanvasWheel(e) {
     if (!active || passthrough || modalOpen) return;
-    if (e.ctrlKey) return; // 保留浏览器缩放
+    if (e.ctrlKey || (Config.IS_MAC && e.metaKey)) return; // 保留浏览器缩放与 macOS Command 组合滚轮
 
     let dx = e.deltaX;
     let dy = e.deltaY;
@@ -1652,7 +1652,7 @@
 
     const tip = (label, action) => {
       const key = sc[action];
-      return key ? `${label} (${key})` : label;
+      return key ? `${label} (${Config.formatComboForDisplay(key)})` : label;
     };
 
     const setBtn = (selector, label, action, isActive, disabled) => {
@@ -1689,7 +1689,7 @@
         sw.style.background = hex;
         sw.dataset.colorIndex = String(idx);
         const k = sc['color' + (idx + 1)];
-        sw.title = k ? `颜色 ${idx + 1} (${k})` : `颜色 ${idx + 1}`;
+        sw.title = k ? `颜色 ${idx + 1} (${Config.formatComboForDisplay(k)})` : `颜色 ${idx + 1}`;
         colorsWrap.appendChild(sw);
       });
 
@@ -2005,7 +2005,7 @@
 
     const conflict = Config.findShortcutConflict(settings.shortcuts, recordingAction, combo);
     if (conflict) {
-      renderSettingsModalContent(`快捷键「${combo}」已被「${Config.getActionLabel(conflict)}」占用，请换一个键或先清除原绑定。`);
+      renderSettingsModalContent(`快捷键「${Config.formatComboForDisplay(combo)}」已被「${Config.getActionLabel(conflict)}」占用，请换一个键或先清除原绑定。`);
       return;
     }
 
@@ -2014,7 +2014,7 @@
     const savedLabel = Config.getActionLabel(recordingAction);
     recordingAction = null;
     saveSettings(next);
-    showToast(`已将「${savedLabel}」改为 ${combo}`);
+    showToast(`已将「${savedLabel}」改为 ${Config.formatComboForDisplay(combo)}`);
   }
 
   // ===================== 全局事件监听与消息通道 =====================

@@ -220,7 +220,7 @@
 
       const conflict = Config.findShortcutConflict(settings.shortcuts, recordingAction, combo);
       if (conflict) {
-        setConflict(`快捷键「${combo}」已被「${Config.getActionLabel(conflict)}」占用，请换一个组合或先清除原绑定。`);
+        setConflict(`快捷键「${Config.formatComboForDisplay(combo)}」已被「${Config.getActionLabel(conflict)}」占用，请换一个组合或先清除原绑定。`);
         return;
       }
 
@@ -229,7 +229,7 @@
       const label = Config.getActionLabel(recordingAction);
       recordingAction = null;
       setConflict('');
-      persist(next, `已将「${label}」快捷键改为 ${combo}`);
+      persist(next, `已将「${label}」快捷键改为 ${Config.formatComboForDisplay(combo)}`);
     }, true);
   }
 

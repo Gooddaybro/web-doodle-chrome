@@ -13,7 +13,18 @@
     '#b197fc'  // 薰衣草紫
   ];
 
-  const DEFAULT_SHORTCUTS = {
+  function detectMacPlatform(nav) {
+    const n = nav || (typeof navigator !== 'undefined' ? navigator : null);
+    if (!n) return false;
+    const platform = (n.userAgentData && n.userAgentData.platform) || n.platform || '';
+    if (/mac/i.test(platform)) return true;
+    const ua = n.userAgent || '';
+    return /Macintosh|Mac OS X/i.test(ua);
+  }
+
+  const IS_MAC = detectMacPlatform();
+
+  const WIN_DEFAULT_SHORTCUTS = {
     toggle: 'Alt+Q',
     exit: 'Esc',
     passthrough: 'V',
@@ -35,8 +46,27 @@
     color6: '6'
   };
 
+  const MAC_DEFAULT_SHORTCUTS = Object.assign({}, WIN_DEFAULT_SHORTCUTS, {
+    undo: 'Meta+Z',
+    redo: 'Shift+Meta+Z'
+  });
+
+  function getDefaultShortcuts(isMac) {
+    const mac = typeof isMac === 'boolean' ? isMac : IS_MAC;
+    return Object.assign({}, mac ? MAC_DEFAULT_SHORTCUTS : WIN_DEFAULT_SHORTCUTS);
+  }
+
+  const DEFAULT_SHORTCUTS = getDefaultShortcuts(IS_MAC);
+
   const SHORTCUT_META = [
-    { action: 'toggle', label: '开关涂鸦模式', group: '模式与显示', hint: '任意网页可直接触发，建议带 Alt 或 F 键' },
+    {
+      action: 'toggle',
+      label: '开关涂鸦模式',
+      group: '模式与显示',
+      hint: IS_MAC
+        ? '任意网页可直接触发，建议带 ⌥ (Option) 或 F 键'
+        : '任意网页可直接触发，建议带 Alt 或 F 键'
+    },
     { action: 'exit', label: '退出涂鸦（保留笔迹）', group: '模式与显示', hint: '隐藏工具栏并恢复正常点击网页' },
     { action: 'passthrough', label: '指针穿透开关', group: '模式与显示', hint: '保持工具栏显示，临时正常点击/选字' },
     { action: 'toggleVisibility', label: '显示 / 隐藏当前页笔迹', group: '模式与显示', hint: '一键暂时隐藏或恢复画面上的全部涂鸦' },
@@ -158,10 +188,10 @@
 
     for (const token of tokens) {
       const lower = token.toLowerCase();
-      if (lower === 'ctrl' || lower === 'control') ctrl = true;
-      else if (lower === 'alt' || lower === 'option') alt = true;
-      else if (lower === 'shift') shift = true;
-      else if (lower === 'meta' || lower === 'cmd' || lower === 'command') meta = true;
+      if (lower === 'ctrl' || lower === 'control' || token === '⌃') ctrl = true;
+      else if (lower === 'alt' || lower === 'option' || token === '⌥') alt = true;
+      else if (lower === 'shift' || token === '⇧') shift = true;
+      else if (lower === 'meta' || lower === 'cmd' || lower === 'command' || token === '⌘') meta = true;
       else if (lower === 'escape' || lower === 'esc') primary = 'Esc';
       else if (lower === 'space') primary = 'Space';
       else if (token.length === 1) primary = token.toUpperCase();
@@ -180,15 +210,29 @@
 
   function hasModifierOrFunctionKey(combo) {
     if (!combo) return false;
-    return /^(Ctrl|Alt|Meta)\+/.test(combo) || /^F([1-9]|1[0-2])$/.test(combo);
+    return /(^|\+)(Ctrl|Alt|Meta)\+/.test(combo) || /^F([1-9]|1[0-2])$/.test(combo);
   }
 
-  function formatComboForDisplay(combo) {
+  const MAC_MODIFIER_SYMBOLS = {
+    Ctrl: '⌃',
+    Alt: '⌥',
+    Shift: '⇧',
+    Meta: '⌘'
+  };
+
+  function formatComboForDisplay(combo, isMac) {
     if (!combo) return '未设置';
-    return combo;
+    const mac = typeof isMac === 'boolean' ? isMac : IS_MAC;
+    if (!mac) return combo;
+    const norm = normalizeComboString(combo);
+    if (!norm) return combo;
+    return norm
+      .split('+')
+      .map((part) => MAC_MODIFIER_SYMBOLS[part] || part)
+      .join('+');
   }
 
-  const BROWSER_RESERVED_HINTS = {
+  const WIN_RESERVED_HINTS = {
     'Alt+D': 'Alt+D 会被 Chrome 浏览器优先占用（定位到地址栏），建议改用 Alt+Q 或 F2',
     'Ctrl+L': 'Ctrl+L 会被 Chrome 浏览器占用（定位到地址栏），建议换一个组合键',
     'Ctrl+T': 'Ctrl+T 会被 Chrome 浏览器占用（新建标签页），建议换一个组合键',
@@ -196,9 +240,29 @@
     'Ctrl+N': 'Ctrl+N 会被 Chrome 浏览器占用（新建窗口），建议换一个组合键'
   };
 
-  function getReservedWarning(combo) {
+  const MAC_RESERVED_HINTS = {
+    'Meta+Q': '⌘+Q 会直接退出整个 Chrome（macOS 系统级占用），无法作为扩展快捷键，建议改用 ⌥ 组合或 F 键',
+    'Shift+Meta+Q': '⇧+⌘+Q 会触发 macOS 注销登录（系统级占用），请勿绑定',
+    'Meta+H': '⌘+H 会隐藏整个 Chrome 窗口（macOS 系统级占用），建议改用 ⌥+H',
+    'Alt+Meta+H': '⌥+⌘+H 会隐藏其他应用（macOS 系统级占用），建议换一个组合键',
+    'Meta+W': '⌘+W 会被 Chrome 浏览器占用（关闭标签页），建议换一个组合键',
+    'Shift+Meta+W': '⇧+⌘+W 会被 Chrome 浏览器占用（关闭窗口），建议换一个组合键',
+    'Meta+T': '⌘+T 会被 Chrome 浏览器占用（新建标签页），建议换一个组合键',
+    'Meta+N': '⌘+N 会被 Chrome 浏览器占用（新建窗口），建议换一个组合键',
+    'Meta+L': '⌘+L 会被 Chrome 浏览器占用（定位到地址栏），建议换一个组合键',
+    'Meta+M': '⌘+M 会最小化当前窗口（macOS 系统级占用），建议换一个组合键',
+    'Meta+R': '⌘+R 会被 Chrome 浏览器占用（刷新页面），建议换一个组合键',
+    'Meta+Y': '⌘+Y 会被 Chrome 浏览器占用（打开历史记录），重做建议使用 ⇧+⌘+Z',
+    'Meta+,': '⌘+, 会打开 Chrome 设置，建议换一个组合键'
+  };
+
+  const BROWSER_RESERVED_HINTS = IS_MAC ? MAC_RESERVED_HINTS : WIN_RESERVED_HINTS;
+
+  function getReservedWarning(combo, isMac) {
     const norm = normalizeComboString(combo);
-    return BROWSER_RESERVED_HINTS[norm] || '';
+    const mac = typeof isMac === 'boolean' ? isMac : IS_MAC;
+    const hints = mac ? MAC_RESERVED_HINTS : WIN_RESERVED_HINTS;
+    return hints[norm] || '';
   }
 
   function findShortcutConflict(shortcuts, targetAction, combo) {
@@ -224,11 +288,12 @@
     return Math.min(max, Math.max(min, n));
   }
 
-  function mergeSettings(saved) {
+  function mergeSettings(saved, isMac) {
     const src = saved && typeof saved === 'object' ? saved : {};
-    const mergedShortcuts = Object.assign({}, DEFAULT_SHORTCUTS);
+    const defaults = getDefaultShortcuts(isMac);
+    const mergedShortcuts = Object.assign({}, defaults);
     if (src.shortcuts && typeof src.shortcuts === 'object') {
-      for (const key of Object.keys(DEFAULT_SHORTCUTS)) {
+      for (const key of Object.keys(defaults)) {
         if (typeof src.shortcuts[key] === 'string') {
           mergedShortcuts[key] = normalizeComboString(src.shortcuts[key]);
         }
@@ -278,8 +343,13 @@
   const api = {
     STORAGE_KEY,
     PAGE_STORAGE_PREFIX,
+    IS_MAC,
+    detectMacPlatform,
     DEFAULT_COLORS,
+    WIN_DEFAULT_SHORTCUTS,
+    MAC_DEFAULT_SHORTCUTS,
     DEFAULT_SHORTCUTS,
+    getDefaultShortcuts,
     SHORTCUT_META,
     DEFAULT_SETTINGS,
     normalizePrimaryKey,
