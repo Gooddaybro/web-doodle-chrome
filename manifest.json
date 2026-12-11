@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "网页荧光笔涂鸦",
+  "version": "1.0.1",
+  "description": "在任意网页上自由涂鸦、荧光笔划线与批注，笔迹随页面滚动、退出不挡点击，所有快捷键均可自由自定义。无广告、无联网。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "网页荧光笔涂鸦（点击开关涂鸦模式）",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "toggle-doodle": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "开关当前网页涂鸦模式（Chrome 级快捷键）"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file://*/*"
+      ],
+      "js": [
+        "shared/config.js",
+        "shared/stroke-engine.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

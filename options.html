@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>网页荧光笔涂鸦 - 快捷键与偏好设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="图标" class="brand-icon" />
+        <div>
+          <h1>网页荧光笔涂鸦</h1>
+          <p class="subtitle">全中文 · 极简浮动条 · 无广告无联网 · 全部设置自动保存并实时同步到已打开标签页</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnChromeShortcuts" class="btn">Chrome 全局快捷键</button>
+        <button id="btnResetAll" class="btn btn-danger">恢复全部默认</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar" aria-live="polite"></div>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>快捷键自定义</h2>
+          <span class="badge">点击右侧按键框后，直接按下新快捷键（Esc 取消录制）</span>
+        </div>
+        <div id="conflictBanner" class="conflict-banner"></div>
+        <div id="shortcutGroups"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>画笔与体验偏好</h2>
+        </div>
+
+        <div class="pref-list">
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">默认启动工具</div>
+              <div class="pref-desc">每次新打开网页并开启涂鸦时默认选中的工具</div>
+            </div>
+            <select id="defaultTool" class="select">
+              <option value="pen">画笔</option>
+              <option value="highlighter">荧光笔</option>
+            </select>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">荧光笔默认粗细</div>
+              <div class="pref-desc">建议 18px–28px，适合直接覆盖整行文字</div>
+            </div>
+            <div class="range-wrap">
+              <input id="highlighterSize" type="range" min="6" max="64" step="1" />
+              <span id="highlighterSizeVal" class="range-val">22px</span>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">荧光笔透明度</div>
+              <div class="pref-desc">越低越通透，深色和浅色网页都清晰可读</div>
+            </div>
+            <div class="range-wrap">
+              <input id="highlighterOpacity" type="range" min="0.12" max="0.75" step="0.02" />
+              <span id="highlighterOpacityVal" class="range-val">38%</span>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">画笔默认粗细</div>
+              <div class="pref-desc">适合圈重点、写批注、按住 Shift 画直线</div>
+            </div>
+            <div class="range-wrap">
+              <input id="penSize" type="range" min="1" max="24" step="1" />
+              <span id="penSizeVal" class="range-val">4px</span>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">橡皮擦感应半径</div>
+              <div class="pref-desc">整笔擦除，划到笔迹边缘即可擦掉整条线</div>
+            </div>
+            <div class="range-wrap">
+              <input id="eraserRadius" type="range" min="6" max="40" step="1" />
+              <span id="eraserRadiusVal" class="range-val">14px</span>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">6 个预设颜色</div>
+              <div class="pref-desc">点击色块自定义；对应颜色快捷键 1–6 与循环换色</div>
+            </div>
+            <div id="paletteRow" class="palette-row"></div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">浮动工具栏主题</div>
+              <div class="pref-desc">毛玻璃外观，可跟随系统深浅色自动切换</div>
+            </div>
+            <select id="toolbarTheme" class="select">
+              <option value="auto">跟随系统</option>
+              <option value="dark">深色毛玻璃</option>
+              <option value="light">浅色毛玻璃</option>
+            </select>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">操作轻提示气泡</div>
+              <div class="pref-desc">用快捷键切换工具/颜色时在底部显示简短提示</div>
+            </div>
+            <input id="showToast" type="checkbox" class="toggle" />
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">刷新页面后保留涂鸦（仅存本地）</div>
+              <div class="pref-desc">默认关闭；开启后将按网址把涂鸦存在浏览器本地存储</div>
+            </div>
+            <input id="persistPerPage" type="checkbox" class="toggle" />
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">清理已保存的本地页面涂鸦</div>
+              <div class="pref-desc">清除浏览器本地缓存的所有页面涂鸦数据，不影响快捷键设置</div>
+            </div>
+            <button id="btnClearSavedPages" class="btn">清空缓存</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="shared/config.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
