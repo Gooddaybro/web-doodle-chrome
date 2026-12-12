@@ -46,6 +46,8 @@
   let recordingAction = null;
   let modalOpen = false;
   let activeModalTab = 'shortcuts';
+  let lastRenderedModalTab = null;
+  let isDraggingModalRange = false;
   let toolbarDragged = false;
   let pointerInsideUi = false;
 
@@ -97,14 +99,14 @@
     });
   }
 
-  function saveSettings(nextSettings) {
+  function saveSettings(nextSettings, opts) {
     settings = Config.mergeSettings(nextSettings);
     if (chrome && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ [Config.STORAGE_KEY]: settings });
     }
     applyTheme();
     syncToolbarUI();
-    if (modalOpen) renderSettingsModalContent();
+    if (modalOpen && !(opts && opts.skipModalRender)) renderSettingsModalContent();
   }
 
   function savePageStrokesIfNeeded() {
@@ -1178,8 +1180,12 @@
         align-items: center;
         justify-content: center;
         padding: 16px;
+        pointer-events: none;
       }
-      .wd-modal-backdrop.is-open { display: flex; }
+      .wd-modal-backdrop.is-open {
+        display: flex;
+        pointer-events: auto;
+      }
 
       .wd-modal {
         width: min(600px, 100%);
@@ -1192,6 +1198,7 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        pointer-events: auto;
       }
       .wd-modal-header {
         display: flex;
@@ -1228,6 +1235,7 @@
       .wd-modal-body {
         padding: 14px 18px 18px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         flex: 1;
       }
       .wd-group-title {
@@ -1613,8 +1621,21 @@
     grip.addEventListener('pointerup', stopDrag);
     grip.addEventListener('pointercancel', stopDrag);
 
-    // 弹窗事件
+    // 弹窗事件（阻止事件冒泡到宿主网页，避免误触底层页面逻辑）
+    const stopModalBubble = (e) => {
+      e.stopPropagation();
+    };
+    const resetModalRangeDrag = () => {
+      isDraggingModalRange = false;
+    };
+    modalBackdropEl.addEventListener('pointerdown', stopModalBubble);
+    modalBackdropEl.addEventListener('mousedown', stopModalBubble);
+    modalBackdropEl.addEventListener('wheel', stopModalBubble);
+    modalBackdropEl.addEventListener('pointerup', resetModalRangeDrag);
+    modalBackdropEl.addEventListener('pointercancel', resetModalRangeDrag);
+
     modalBackdropEl.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (e.target === modalBackdropEl) {
         closeSettingsModal();
         return;
@@ -1743,6 +1764,8 @@
     ensureMounted();
     modalOpen = true;
     recordingAction = null;
+    lastRenderedModalTab = null;
+    isDraggingModalRange = false;
     modalBackdropEl.classList.add('is-open');
     updateCanvasInteractivity();
     renderSettingsModalContent();
@@ -1751,6 +1774,8 @@
   function closeSettingsModal() {
     modalOpen = false;
     recordingAction = null;
+    lastRenderedModalTab = null;
+    isDraggingModalRange = false;
     if (modalBackdropEl) modalBackdropEl.classList.remove('is-open');
     updateCanvasInteractivity();
   }
@@ -1761,6 +1786,8 @@
     tabs.forEach((t) => t.classList.toggle('is-active', t.dataset.tab === activeModalTab));
 
     const body = modalBackdropEl.querySelector('.wd-modal-body');
+    const prevScrollTop = lastRenderedModalTab === activeModalTab ? body.scrollTop : 0;
+    lastRenderedModalTab = activeModalTab;
     body.replaceChildren();
 
     if (activeModalTab === 'shortcuts') {
@@ -1832,6 +1859,7 @@
           body.appendChild(row);
         }
       }
+      body.scrollTop = prevScrollTop;
       return;
     }
 
@@ -1874,6 +1902,15 @@
       valEl.style.minWidth = '42px';
       valEl.style.textAlign = 'right';
       valEl.textContent = suffix === '%' ? Math.round(value * 100) + '%' : value + suffix;
+      input.addEventListener('pointerdown', () => {
+        isDraggingModalRange = true;
+      });
+      const stopRangeDrag = () => {
+        isDraggingModalRange = false;
+      };
+      input.addEventListener('pointerup', stopRangeDrag);
+      input.addEventListener('pointercancel', stopRangeDrag);
+      input.addEventListener('change', stopRangeDrag);
       input.addEventListener('input', () => {
         const v = Number(input.value);
         valEl.textContent = suffix === '%' ? Math.round(v * 100) + '%' : v + suffix;
@@ -1905,17 +1942,17 @@
 
     body.appendChild(makeRangeRow('荧光笔默认粗细', 6, 64, 1, settings.highlighterSize, 'px', (v) => {
       highlighterSize = v;
-      saveSettings(Object.assign({}, settings, { highlighterSize: v }));
+      saveSettings(Object.assign({}, settings, { highlighterSize: v }), { skipModalRender: true });
     }));
     body.appendChild(makeRangeRow('荧光笔透明度', 0.12, 0.75, 0.02, settings.highlighterOpacity, '%', (v) => {
-      saveSettings(Object.assign({}, settings, { highlighterOpacity: v }));
+      saveSettings(Object.assign({}, settings, { highlighterOpacity: v }), { skipModalRender: true });
     }));
     body.appendChild(makeRangeRow('画笔默认粗细', 1, 24, 1, settings.penSize, 'px', (v) => {
       penSize = v;
-      saveSettings(Object.assign({}, settings, { penSize: v }));
+      saveSettings(Object.assign({}, settings, { penSize: v }), { skipModalRender: true });
     }));
     body.appendChild(makeRangeRow('橡皮擦感应半径', 6, 40, 1, settings.eraserRadius, 'px', (v) => {
-      saveSettings(Object.assign({}, settings, { eraserRadius: v }));
+      saveSettings(Object.assign({}, settings, { eraserRadius: v }), { skipModalRender: true });
     }));
 
     // 6 个预设颜色自定义
@@ -1970,11 +2007,13 @@
       saveSettings(Object.assign({}, settings, { persistPerPage: checked }));
       if (checked) savePageStrokesIfNeeded();
     }));
+
+    body.scrollTop = prevScrollTop;
   }
 
   function handleModalKeyDown(e) {
     if (!recordingAction) {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' || e.code === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         closeSettingsModal();
@@ -2058,7 +2097,15 @@
       applyTheme();
       syncToolbarUI();
       updateCursorAppearance();
-      if (modalOpen) renderSettingsModalContent();
+      const activeInShadow = shadow && shadow.activeElement;
+      const draggingModalRange = isDraggingModalRange || Boolean(
+        activeInShadow &&
+        activeInShadow.tagName === 'INPUT' &&
+        activeInShadow.type === 'range' &&
+        modalBackdropEl &&
+        modalBackdropEl.contains(activeInShadow)
+      );
+      if (modalOpen && !draggingModalRange) renderSettingsModalContent();
     });
   }
 

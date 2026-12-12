@@ -5,8 +5,8 @@
   const PAGE_STORAGE_PREFIX = 'webDoodlePageV1:';
 
   const DEFAULT_COLORS = [
-    '#38d975', // 绿色（默认）
-    '#ff4d6d', // 红色
+    '#ff4d6d', // 红色（默认）
+    '#38d975', // 绿色
     '#ffe636', // 荧光黄
     '#38bdf8', // 天空蓝
     '#ff922b', // 活力橙
